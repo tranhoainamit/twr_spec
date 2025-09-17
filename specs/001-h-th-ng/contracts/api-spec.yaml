@@ -1,0 +1,598 @@
+openapi: 3.0.3
+info:
+  title: Crypto Trading Intelligence API
+  description: Automated crypto trading signal generation and monitoring system
+  version: 1.0.0
+  contact:
+    name: Trading Intelligence System
+    email: support@example.com
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Development server
+  - url: https://api.tradingai.com/v1
+    description: Production server
+
+paths:
+  /signals:
+    post:
+      summary: Generate a new trading signal
+      description: Creates a new trading signal based on smart money transaction analysis
+      operationId: generateSignal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignalGenerationRequest'
+      responses:
+        '201':
+          description: Signal generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradingSignal'
+        '400':
+          description: Invalid request data
+        '429':
+          description: Rate limit exceeded
+        '500':
+          description: Internal server error
+
+    get:
+      summary: List trading signals for user
+      description: Retrieves trading signals for the authenticated user with filtering options
+      operationId: listSignals
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, sent, triggered, expired, cancelled]
+        - name: signal_type
+          in: query
+          schema:
+            type: string
+            enum: [buy, sell, hold]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: List of trading signals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalListResponse'
+        '400':
+          description: Invalid query parameters
+        '401':
+          description: Unauthorized
+
+  /signals/{signal_id}/performance:
+    get:
+      summary: Get signal performance data
+      description: Retrieves performance tracking data for a specific trading signal
+      operationId: getSignalPerformance
+      parameters:
+        - name: signal_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Signal performance data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignalPerformance'
+        '404':
+          description: Signal not found
+
+  /users/{user_id}/preferences:
+    post:
+      summary: Update user preferences
+      description: Updates notification and trading preferences for a user
+      operationId: updateUserPreferences
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferences'
+      responses:
+        '200':
+          description: Preferences updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+        '400':
+          description: Invalid preferences data
+        '404':
+          description: User not found
+
+    get:
+      summary: Get user preferences
+      description: Retrieves current preferences for a user
+      operationId: getUserPreferences
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: User preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+        '404':
+          description: User not found
+
+  /tokens/{contract_address}/analysis:
+    get:
+      summary: Get token analysis
+      description: Retrieves comprehensive analysis data for a specific token
+      operationId: getTokenAnalysis
+      parameters:
+        - name: contract_address
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^0x[a-fA-F0-9]{40}$'
+        - name: chain_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Token analysis data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenAnalysis'
+        '404':
+          description: Token not found
+        '400':
+          description: Invalid contract address
+
+  /meme-opportunities:
+    post:
+      summary: Create meme coin opportunity
+      description: Creates a new meme coin opportunity based on trending topics
+      operationId: createMemeOpportunity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemeOpportunityRequest'
+      responses:
+        '201':
+          description: Meme opportunity created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemeOpportunity'
+        '400':
+          description: Invalid opportunity data
+
+    get:
+      summary: List meme opportunities
+      description: Retrieves current meme coin opportunities
+      operationId: listMemeOpportunities
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [identified, validated, launched, expired]
+        - name: opportunity_type
+          in: query
+          schema:
+            type: string
+            enum: [political, celebrity, event, viral]
+      responses:
+        '200':
+          description: List of meme opportunities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemeOpportunityList'
+
+  /telegram/webhook:
+    post:
+      summary: Telegram webhook endpoint
+      description: Receives messages from monitored Telegram channels
+      operationId: handleTelegramWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelegramWebhookPayload'
+      responses:
+        '200':
+          description: Webhook processed successfully
+        '400':
+          description: Invalid webhook payload
+
+components:
+  schemas:
+    SignalGenerationRequest:
+      type: object
+      required:
+        - smart_money_transaction_id
+        - user_id
+      properties:
+        smart_money_transaction_id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        override_confidence:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+
+    TradingSignal:
+      type: object
+      properties:
+        signal_id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        token:
+          $ref: '#/components/schemas/Token'
+        signal_type:
+          type: string
+          enum: [buy, sell, hold]
+        entry_price:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        target_price:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        stop_loss:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        confidence_score:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+        narrative:
+          type: string
+          minLength: 50
+          maxLength: 500
+        market_cap_at_signal:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, sent, triggered, expired, cancelled]
+
+    Token:
+      type: object
+      properties:
+        token_id:
+          type: integer
+          format: int64
+        contract_address:
+          type: string
+          pattern: '^0x[a-fA-F0-9]{40}$'
+        symbol:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 100
+        chain_id:
+          type: integer
+        current_price_usd:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        market_cap_usd:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        volume_24h_usd:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        price_change_24h:
+          type: number
+          format: float
+
+    SignalListResponse:
+      type: object
+      properties:
+        signals:
+          type: array
+          items:
+            $ref: '#/components/schemas/TradingSignal'
+        total_count:
+          type: integer
+        has_more:
+          type: boolean
+        next_offset:
+          type: integer
+
+    SignalPerformance:
+      type: object
+      properties:
+        signal_id:
+          type: integer
+          format: int64
+        current_price:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        price_change_since_signal:
+          type: number
+          format: float
+        milestone_reached:
+          type: string
+          enum: [none, 2x, 3x, 4x, 5x]
+        time_since_signal:
+          type: integer
+          description: Minutes since signal creation
+        performance_data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PerformanceDataPoint'
+
+    PerformanceDataPoint:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        price:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        volume_24h:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        market_cap:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+
+    UserPreferences:
+      type: object
+      properties:
+        notification_enabled:
+          type: boolean
+          default: true
+        telegram_notifications:
+          type: boolean
+          default: true
+        email_notifications:
+          type: boolean
+          default: false
+        minimum_confidence_score:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          default: 0.7
+        signal_types:
+          type: array
+          items:
+            type: string
+            enum: [buy, sell, hold]
+          default: [buy]
+        max_signals_per_day:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+        timezone:
+          type: string
+          default: "UTC"
+
+    TokenAnalysis:
+      type: object
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+        smart_money_activity:
+          type: object
+          properties:
+            recent_transactions:
+              type: array
+              items:
+                $ref: '#/components/schemas/SmartMoneyTransaction'
+            total_smart_money_volume:
+              type: string
+              pattern: '^[0-9]+\.?[0-9]*$'
+            unique_wallets:
+              type: integer
+        market_data:
+          type: object
+          properties:
+            current_liquidity:
+              type: string
+              pattern: '^[0-9]+\.?[0-9]*$'
+            price_volatility:
+              type: number
+              format: float
+            trading_volume_trend:
+              type: string
+              enum: [increasing, decreasing, stable]
+        sentiment_analysis:
+          type: object
+          properties:
+            overall_sentiment:
+              type: number
+              format: float
+              minimum: -1.0
+              maximum: 1.0
+            news_mentions:
+              type: integer
+            social_media_buzz:
+              type: number
+              format: float
+
+    SmartMoneyTransaction:
+      type: object
+      properties:
+        transaction_id:
+          type: integer
+          format: int64
+        wallet_address:
+          type: string
+          pattern: '^0x[a-fA-F0-9]{40}$'
+        transaction_type:
+          type: string
+          enum: [buy, sell]
+        amount_usd:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        token_amount:
+          type: string
+          pattern: '^[0-9]+\.?[0-9]*$'
+        timestamp:
+          type: string
+          format: date-time
+        confidence_score:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+
+    MemeOpportunityRequest:
+      type: object
+      required:
+        - trending_topic
+        - suggested_ticker
+        - opportunity_type
+      properties:
+        news_event_id:
+          type: integer
+          format: int64
+        trending_topic:
+          type: string
+          minLength: 5
+          maxLength: 100
+        suggested_ticker:
+          type: string
+          pattern: '^[A-Z]{1,10}$'
+        opportunity_type:
+          type: string
+          enum: [political, celebrity, event, viral]
+        risk_assessment:
+          type: string
+          minLength: 20
+          maxLength: 200
+
+    MemeOpportunity:
+      type: object
+      properties:
+        opportunity_id:
+          type: integer
+          format: int64
+        trending_topic:
+          type: string
+        suggested_ticker:
+          type: string
+        opportunity_type:
+          type: string
+          enum: [political, celebrity, event, viral]
+        virality_score:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+        ticker_availability:
+          type: boolean
+        launch_recommendation:
+          type: string
+          enum: [strong_buy, buy, hold, avoid]
+        risk_assessment:
+          type: string
+        market_timing:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [identified, validated, launched, expired]
+
+    MemeOpportunityList:
+      type: object
+      properties:
+        opportunities:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemeOpportunity'
+        total_count:
+          type: integer
+
+    TelegramWebhookPayload:
+      type: object
+      properties:
+        update_id:
+          type: integer
+        message:
+          type: object
+        channel_post:
+          type: object
+        edited_channel_post:
+          type: object
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - ApiKeyAuth: []
+  - BearerAuth: []
